@@ -77,3 +77,34 @@ def test_history_is_sent_in_full():
     _, _, body = build_request("anthropic", "https://r.test", "dep", "k", history, 50)
 
     assert body["messages"] == history
+
+
+def test_default_body_is_unchanged_for_both_styles():
+    _, _, anthropic_body = build_request("anthropic", "https://r.test", "dep", "k", MSGS, 50)
+    _, _, openai_body = build_request("openai", "https://r.test", "dep", "k", MSGS, 50)
+
+    assert anthropic_body == {"model": "dep", "max_tokens": 50, "messages": MSGS}
+    assert openai_body == {"model": "dep", "max_completion_tokens": 50, "messages": MSGS}
+
+
+def test_temperature_none_adds_no_key():
+    for api in ("anthropic", "openai"):
+        _, _, body = build_request(api, "https://r.test", "dep", "k", MSGS, 50, temperature=None)
+
+        assert "temperature" not in body
+
+
+def test_temperature_is_a_top_level_key_for_both_styles():
+    for api in ("anthropic", "openai"):
+        _, _, body = build_request(api, "https://r.test", "dep", "k", MSGS, 50, temperature=0.3)
+
+        assert body["temperature"] == 0.3
+
+
+def test_temperature_zero_is_sent_and_not_validated():
+    for api in ("anthropic", "openai"):
+        _, _, zero = build_request(api, "https://r.test", "dep", "k", MSGS, 50, temperature=0)
+        _, _, high = build_request(api, "https://r.test", "dep", "k", MSGS, 50, temperature=5)
+
+        assert zero["temperature"] == 0
+        assert high["temperature"] == 5

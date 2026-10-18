@@ -13,11 +13,11 @@ def _openai_base(endpoint):
     return f"{endpoint}/openai/v1"
 
 
-def build_request(api, endpoint, deployment, key, messages, max_tokens, system=""):
+def build_request(api, endpoint, deployment, key, messages, max_tokens, system="", temperature=None):
     """Return (url, headers, body) for a conversation in the given API style.
 
     messages is the list of {"role", "content"} turns so far; system is an
-    optional system prompt.
+    optional system prompt; temperature, when not None, is sent as given.
     """
     if api == OPENAI:
         url = f"{_openai_base(endpoint)}/chat/completions"
@@ -30,6 +30,8 @@ def build_request(api, endpoint, deployment, key, messages, max_tokens, system="
             "max_completion_tokens": max_tokens,
             "messages": messages,
         }
+        if temperature is not None:
+            body["temperature"] = temperature
         return url, headers, body
 
     url = f"{endpoint}/anthropic/v1/messages"
@@ -41,6 +43,8 @@ def build_request(api, endpoint, deployment, key, messages, max_tokens, system="
     body = {"model": deployment, "max_tokens": max_tokens, "messages": messages}
     if system:
         body["system"] = system
+    if temperature is not None:
+        body["temperature"] = temperature
     return url, headers, body
 
 
